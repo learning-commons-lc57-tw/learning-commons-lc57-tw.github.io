@@ -7,7 +7,7 @@ export function payload(run,actor,round){return JSON.stringify({schema:'LC57-htt
 export const actors=['A','B'];
 const assert=(ok,err)=>{if(!ok)throw Error(err);};
 export class DriveProbe {
- constructor(fetcher=fetch){this.fetcher=fetcher;this.session=null;}
+ constructor(fetcher=(...args)=>globalThis.fetch(...args)){this.fetcher=fetcher;this.session=null;}
  async call(token,path,opt={}){
   assert(typeof token==='string'&&token.length>0,'RECONNECT_REQUIRED');
   assert(path.startsWith(API)||path.startsWith(UP),'UNSUPPORTED_DESTINATION');
