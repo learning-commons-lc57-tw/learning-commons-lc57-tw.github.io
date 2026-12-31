@@ -1,6 +1,6 @@
 // Both modes use the SAME workbench UI and real candidate modules, with distinct adapters.
 // Fixture only accepts loopback; live mode generated separately following Human approval.
-import {config} from './config.mjs';
+import {config} from './config.mjs?v=lc64b-8df897c-v28';
 import {sha256} from './core/envelope.mjs';
 import {gisTeacherLogin,gisDriveAccess} from './core/identity.mjs';
 const c=(x,e)=>{if(!x)throw Error(e)},approvedOrigin='https://learning-commons-lc57-tw.github.io';

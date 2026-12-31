@@ -3,10 +3,10 @@ import {TeacherSession,secret,newId,eightDigits} from './core/identity.mjs';
 import {TeacherDriveWorkspace} from './core/drive-workspace.mjs';
 import {prepareNewKey,restoreKey,KeyVault} from './core/key-vault.mjs';
 import {SetupCheckpoints} from './core/setup-checkpoints.mjs';
-import {PrivateJournal,makeRecord,parseRecord,attemptFromTask,eventId,parseDraft} from './core/journal.mjs';
+import {PrivateJournal,makeRecord,parseRecord,attemptFromTask,eventId,parseDraft} from './core/journal.mjs?v=lc64b-8df897c-v28';
 import {devices} from './core/device-vault.mjs';
 import {sha256,seal,open} from './core/envelope.mjs';
-import {isFixture,loadCatalog,brokerCall as call,requestIdentity,requestDrive,driveFetch} from './runtime.mjs';
+import {isFixture,loadCatalog,brokerCall as call,requestIdentity,requestDrive,driveFetch} from './runtime.mjs?v=lc64b-8df897c-v28';
 const $=x=>document.getElementById(x),role=document.body.dataset.role,known=await loadCatalog();
 if(!isFixture){document.querySelectorAll('[data-fixture-only]').forEach(e=>e.hidden=true);document.querySelectorAll('[data-live-only]').forEach(e=>e.hidden=false);}
 const catalog=p=>(known.items||[known]).some(x=>JSON.stringify(x.pack)===JSON.stringify(p));const resolveMaterial=m=>(known.items||[known]).find(x=>JSON.stringify(x.lesson)===JSON.stringify(m))?.pack||null;
