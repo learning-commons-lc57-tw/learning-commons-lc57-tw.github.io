@@ -10,3 +10,6 @@
 .seat-card[aria-current="true"]{outline:3px solid #365b7b;outline-offset:2px;}
 
 .original{white-space:pre-wrap;overflow-wrap:anywhere} .confirm-line{display:flex;align-items:center;gap:.5rem}.confirm-line input{width:auto}
+
+/* Hidden controls, including fixture account selection, must stay hidden. */
+[hidden]{display:none!important}
