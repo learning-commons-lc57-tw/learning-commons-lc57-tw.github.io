@@ -4,9 +4,10 @@ import {sha256,seal,open,restoreRecovery} from './envelope.mjs';
 import {DriveEvent} from './drive-event.mjs';
 import {SCOPE} from './drive-base.mjs';
 import {WriteGuard} from './write-guard.mjs';
+import {readRecoveryFile} from './recovery-input.mjs';
 const $=id=>document.getElementById(id),actor=()=>card?.actor,drive=new DriveEvent(),gate=new TeacherPreauth({drive});
 let pendingCard=null,armManifest=null,authPending=false,oauthGeneration=0,wasReady=false,card=null,encrypted=null,raw=null,target=null,readback=false,checkpointSaved=false,witnessRecord=null,busy=false,cp=null,confirmed=false;
-let writeGuard=new WriteGuard(),reservationUnknown=false;const abortedRuns=new Set();
+let writeGuard=new WriteGuard(),reservationUnknown=false,recoveryPhrase=null;const abortedRuns=new Set();
 const allowed=location.origin==='https://learning-commons-lc57-tw.github.io';
 const assert=(x,e)=>{if(!x)throw Error(e);};
 function status(s){$('log').textContent+=s+'\n';}
@@ -18,8 +19,8 @@ function refresh(){
  $('checkReady').disabled=!active||!ready;
  $('card').disabled=!active||!ready;$('armManifest').disabled=!active||!ready;
  $('arm').disabled=!active||!ready||!pendingCard||!armManifest;
- for(const id of ['receive','reserve','save','write','verifyWrite','ack','check','clean','recover'])$(id).disabled=true;
- $('recover').disabled=!active||!armed;$('receive').disabled=!active||!armed;
+ for(const id of ['receive','reserve','save','write','verifyWrite','ack','check','clean','recover','recoveryFile'])$(id).disabled=true;
+ $('recover').disabled=!active||!armed;$('recoveryFile').disabled=!active||!armed||!!raw;$('receive').disabled=!active||!armed||!!raw||recoveryPhrase===null;
  $('reserve').disabled=!active||!armed||!raw||!!target;$('save').disabled=!active||!armed||!target;
  $('write').disabled=!active||!armed||!checkpointSaved||!target||!raw||writeGuard.phase!=='READY_NEW';
  $('verifyWrite').disabled=!active||!armed||!checkpointSaved||!target||!raw||writeGuard.phase!=='READBACK_REQUIRED';
@@ -27,8 +28,9 @@ function refresh(){
  $('clean').disabled=!active||!armed||!raw||!confirmed||!checkpointSaved;
  $('disconnect').disabled=busy||state==='EMPTY'&&!authPending;
 }
-function clear(){pendingCard=armManifest=card=encrypted=raw=target=cp=null;readback=checkpointSaved=confirmed=false;writeGuard=new WriteGuard();reservationUnknown=false;for(const id of ['pin','card','armManifest','recover','email','pass'])$(id).value='';}
-async function work(fn){if(!allowed||busy||authPending||reservationUnknown)return;busy=true;refresh();try{await fn();}catch(e){status('BLOCKED '+String(e.message||'ERROR').slice(0,90));}finally{busy=false;refresh();}}
+function clearRecovery(){recoveryPhrase=null;$('recoveryFile').value='';}
+function clear(){clearRecovery();pendingCard=armManifest=card=encrypted=raw=target=cp=null;readback=checkpointSaved=confirmed=false;writeGuard=new WriteGuard();reservationUnknown=false;for(const id of ['pin','card','armManifest','recover','email'])$(id).value='';}
+async function work(fn){if(!allowed||busy||authPending||reservationUnknown)return;busy=true;refresh();try{await fn();}catch(e){clearRecovery();status('BLOCKED '+String(e.message||'ERROR').slice(0,90));}finally{busy=false;refresh();}}
 async function broker(action,cap,data={}){const r=await gate.broker(action,data);if(!r?.ok)throw Error(r?.error||'BROKER_REJECTED');return r;}
 function expectedRaw(){return JSON.stringify({schema:'LC58-synthetic-v1',run:card.run,actor:actor(),answer:'合成原答 '+actor()+' 🌱'});}
 function evidence(){return {receipt:target.receipt,ciphertext_hash:target.ciphertext_hash,file_id:target.file_id,event_hash:target.event_hash};}
@@ -47,8 +49,18 @@ $('login').onclick=()=>{
 $('checkReady').onclick=()=>work(async()=>{const ms=await gate.checkReady();assert(ms>=50*60*1000,'INSUFFICIENT_AUTH_WINDOW');status('READY_CHECK_OK；可用秒數 '+Math.floor(ms/1000));});
 $('card').onchange=()=>work(async()=>{pendingCard=null;const f=$('card').files[0];assert(f&&f.size<32000,'INVALID_PRIVATE_CARD');pendingCard=await f.text();status('教師卡待核對，未啟用。');});
 $('armManifest').onchange=()=>work(async()=>{armManifest=null;const f=$('armManifest').files[0];assert(f&&f.size<4000,'INVALID_ARM_FILE');armManifest=JSON.parse(await f.text());status('部署核准清單待核對，未啟用。');});
-$('arm').onclick=()=>work(async()=>{if(!window.confirm('確認這是已核准的新短效合成部署及精確角色卡？'))return;assert(!abortedRuns.has(armManifest?.run),'RUN_ABORTED');await gate.arm(armManifest,pendingCard,true);const ctx=gate.context;card=ctx.card;cp=ctx.cp;pendingCard=armManifest=null;$('card').value=$('armManifest').value='';status('ARMED；尚未收件／寫入。');});
-$('receive').onclick=()=>work(async()=>{assert(card.role==='teacher','DENIED');const r=await broker('inbox',card.readCap);assert(r.pending,'NO_PENDING');const recovered=await restoreRecovery(card.recovery,$('pass').value,card.binding.kid);const out=await open({binding:r.binding,envelope:r.pending.envelope,ciphertext_hash:r.pending.ciphertext_hash,privateKey:recovered.privateKey});assert(out.text===expectedRaw(),'SYNTHETIC_ORIGINAL_MISMATCH');if(target){assert(r.pending.receipt===target.receipt&&r.pending.ciphertext_hash===target.ciphertext_hash&&r.pending.reservation?.file_id===target.file_id&&r.pending.reservation?.event_hash===target.event_hash,'WRITE_TARGET_CHANGED');}raw=out.text;encrypted={receipt:r.pending.receipt,ciphertext_hash:r.pending.ciphertext_hash,reservation:r.pending.reservation};$('pass').value='';status(target?'DECRYPTED_EXACT_ORIGINAL；已固定既有目標，依寫入狀態處理，不重送。':'DECRYPTED_EXACT_ORIGINAL；已收到待同步，尚未寫入 Drive。');});
+$('arm').onclick=()=>work(async()=>{if(!window.confirm('確認這是已核准的新短效合成部署及精確角色卡？'))return;assert(!abortedRuns.has(armManifest?.run),'RUN_ABORTED');await gate.arm(armManifest,pendingCard,true);const ctx=gate.context;clearRecovery();card=ctx.card;cp=ctx.cp;pendingCard=armManifest=null;$('card').value=$('armManifest').value='';status('ARMED；尚未收件／寫入。');});
+$('recoveryFile').onchange=()=>{
+ const file=$('recoveryFile').files[0];$('recoveryFile').value='';
+ // Cancel leaves the existing selection-state unchanged. A busy or disarmed
+ // event never replaces a previously accepted file or initiates a second read.
+ if(!file||busy||authPending||reservationUnknown||gate.state!=='ARMED'||raw)return;
+ return work(async()=>{const armedCard=card;clearRecovery();assert(armedCard?.role==='teacher'&&gate.state==='ARMED','NOT_ARMED');
+  const p=await readRecoveryFile(file,armedCard);
+  assert(card===armedCard&&gate.state==='ARMED'&&!raw,'STALE_RECOVERY_FILE');recoveryPhrase=p;status('已載入本輪精確合成恢復檔；密語不顯示、不保存，僅供下一次解密。');
+ });
+};
+$('receive').onclick=()=>work(async()=>{assert(card?.role==='teacher'&&!raw&&recoveryPhrase!==null,'RECOVERY_FILE_REQUIRED');const phrase=recoveryPhrase;clearRecovery();const r=await broker('inbox',card.readCap);assert(r.pending,'NO_PENDING');const recovered=await restoreRecovery(card.recovery,phrase,card.binding.kid);const out=await open({binding:r.binding,envelope:r.pending.envelope,ciphertext_hash:r.pending.ciphertext_hash,privateKey:recovered.privateKey});assert(out.text===expectedRaw(),'SYNTHETIC_ORIGINAL_MISMATCH');if(target){assert(r.pending.receipt===target.receipt&&r.pending.ciphertext_hash===target.ciphertext_hash&&r.pending.reservation?.file_id===target.file_id&&r.pending.reservation?.event_hash===target.event_hash,'WRITE_TARGET_CHANGED');}raw=out.text;encrypted={receipt:r.pending.receipt,ciphertext_hash:r.pending.ciphertext_hash,reservation:r.pending.reservation};status(target?'DECRYPTED_EXACT_ORIGINAL；已固定既有目標，依寫入狀態處理，不重送。':'DECRYPTED_EXACT_ORIGINAL；已收到待同步，尚未寫入 Drive。');});
 $('reserve').onclick=()=>work(async()=>{
  assert(raw&&encrypted&&drive.session&&!target,'NOT_READY');await gate.checkReady();assert(gate.state==='ARMED','NOT_ARMED');
  const latest=await broker('inbox',card.readCap);assert(latest.pending&&latest.pending.receipt===encrypted.receipt&&latest.pending.ciphertext_hash===encrypted.ciphertext_hash,'RECEIPT_MISMATCH');
