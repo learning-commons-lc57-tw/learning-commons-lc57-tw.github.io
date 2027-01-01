@@ -1,1 +1,1 @@
-export const config=Object.freeze({"mode": "google-test", "endpoint": "https://script.google.com/macros/s/AKfycbya5bh6SHb5tUEpWsfSWfEs12xsDVj2FnflVdpRqdTE_Pv_aRzVXMB-NCoybTY51W9_-w/exec", "client_id": "123063078426-0emif9bjbic7on9vg7qaa82tfvkf84vs.apps.googleusercontent.com"});
+export const config=Object.freeze({"mode": "google-test", "endpoint": "https://script.google.com/macros/s/AKfycbzjvi9Y-2jEhv1d-bLtlwAeviOU65XGZI0fcJC_Dxk3cgW7nOXhMN1k3OX3pIzijD9GDQ/exec", "client_id": "123063078426-0emif9bjbic7on9vg7qaa82tfvkf84vs.apps.googleusercontent.com"});

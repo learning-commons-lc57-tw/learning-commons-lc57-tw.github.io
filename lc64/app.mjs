@@ -3,10 +3,10 @@ import {TeacherSession,secret,newId,eightDigits} from './core/identity.mjs';
 import {TeacherDriveWorkspace} from './core/drive-workspace.mjs';
 import {prepareNewKey,restoreKey,KeyVault} from './core/key-vault.mjs';
 import {SetupCheckpoints} from './core/setup-checkpoints.mjs';
-import {PrivateJournal,makeRecord,parseRecord,attemptFromTask,eventId,parseDraft} from './core/journal.mjs?v=lc64b-8df897c-v28';
+import {PrivateJournal,makeRecord,parseRecord,attemptFromTask,eventId,parseDraft} from './core/journal.mjs?v=lc65-v29-20270101';
 import {devices} from './core/device-vault.mjs';
 import {sha256,seal,open} from './core/envelope.mjs';
-import {isFixture,loadCatalog,brokerCall as call,requestIdentity,requestDrive,driveFetch} from './runtime.mjs?v=lc64b-8df897c-v28';
+import {isFixture,loadCatalog,brokerCall as call,requestIdentity,requestDrive,driveFetch} from './runtime.mjs?v=lc65-v29-20270101';
 const $=x=>document.getElementById(x),role=document.body.dataset.role,known=await loadCatalog();
 if(!isFixture){document.querySelectorAll('[data-fixture-only]').forEach(e=>e.hidden=true);document.querySelectorAll('[data-live-only]').forEach(e=>e.hidden=false);}
 const catalog=p=>(known.items||[known]).some(x=>JSON.stringify(x.pack)===JSON.stringify(p));const resolveMaterial=m=>(known.items||[known]).find(x=>JSON.stringify(x.lesson)===JSON.stringify(m))?.pack||null;
@@ -21,6 +21,8 @@ if(role==='teacher'){
  const session=new TeacherSession(call),broker=(action,p)=>session.call(action,p),refresh=async()=>{
   view=await journal.refresh();let old=$('students').value;$('students').replaceChildren(...view.students.map(s=>{let o=document.createElement('option');o.value=s.id;o.textContent=s.alias+'（'+(s.grade??'未知')+'年級）';return o}));if(view.students.some(s=>s.id===old))$('students').value=old;selected=$('students').value;await readSelected();
  };
+ // A durable write/ack is not a completed screen refresh. Do not report a write as failed if only the subsequent view read fails.
+ async function refreshConfirmed(message){try{await refresh();say(message)}catch(e){say(message+'；畫面更新未確認，請重新讀取學習紀錄，不重送。');err('畫面更新失敗：'+e.message)}}
  function showCase(task){
   caseInfo=caseRows.find(x=>x.body.task===task&&x.student===selected)||null;
   $('aiCase').textContent=caseInfo?auth.tenant+':'+caseInfo.body.task:'';
@@ -87,10 +89,10 @@ if(role==='teacher'){
   say('短效收件碼已開啟，代理提交前須核准');setTimeout(()=>{if(caseInfo===info&&Date.now()>=info.task.grant_until){showCase(info.body.task);$('aiCaseState').textContent='短效票已到期；先按重新讀取學習紀錄確認是否已有收件。';$('aiIssue').disabled=true}},Math.max(0,r.task.grant_until-Date.now()))
  });
  bind('aiApprove',async()=>{c(caseInfo?.student===selected&&caseInfo.body.task===$('aiCases').value,'個案學生不符');const info=caseInfo,learner=selected,confirm_code=$('aiConfirm').value;await journal.refresh();const cxt=await journal.sourceContext(learner,info.body.source_task);c(cxt.context_hash===info.body.context_hash&&cxt.source.digest===info.body.source_hash,'AI_CONTEXT_CHANGED_REVIEW_AGAIN');c(selected===learner&&$('aiCases').value===info.body.task,'個案已切換');await broker('ai_approve',{task:info.body.task,confirm_code});$('aiConfirm').value='';say('已核准草稿收件，未指派學生')});
- bind('adopt',async()=>{c(preview?.source.kind==='ai_draft'&&preview.source.student===selected&&!preview.conflict,'請選已保存的無衝突 AI 草稿');await journal.adopt(selected,preview.task.task,true,'q_'+(await sha256('lc64-followup-v1\0'+auth.tenant+'\0'+preview.task.task)).slice(0,32),resolveMaterial,broker);say('老師已核准並指派下一次練習');await refresh()});
+ bind('adopt',async()=>{c(preview?.source.kind==='ai_draft'&&preview.source.student===selected&&!preview.conflict,'請選已保存的無衝突 AI 草稿');await journal.adopt(selected,preview.task.task,true,'q_'+(await sha256('lc64-followup-v1\0'+auth.tenant+'\0'+preview.task.task)).slice(0,32),resolveMaterial,broker);await refreshConfirmed('老師已核准並指派下一次練習')});
  bind('logout',async()=>{await session.close();drive.close();vault.close();cp.close();location.reload()});
  // Exact receipt from broker is kept separate from parsed original record.
- $('save').onclick=async()=>{if(busy)return;busy=true;err('');say('處理中…');try{c(preview?.source.student===selected,'請先預覽');const result=await journal.saveReceived(preview.raw,preview.task,preview.record,broker);say(isFixture?'已逐字讀回並存入私人 Drive（本機模擬）':'已逐字讀回並存入你的私人 Drive');await refresh()}catch(e){err(e.message)}finally{busy=false}}
+ $('save').onclick=async()=>{if(busy)return;busy=true;err('');say('處理中…');try{c(preview?.source.student===selected,'請先預覽');await journal.saveReceived(preview.raw,preview.task,preview.record,broker);await refreshConfirmed(isFixture?'已逐字讀回並存入私人 Drive（本機模擬）':'已逐字讀回並存入你的私人 Drive')}catch(e){err(e.message)}finally{busy=false}}
 }else if(role==='student'){
  const store=await devices();let savedCards=await store.all(),current,task,publicKey,studentViewN=0;const draftKey=()=>current.tenant+':'+current.student+':'+task.task;
  function cards(){let old=$('cards').value;$('cards').replaceChildren(...savedCards.map(s=>{let o=document.createElement('option');o.value=s.student;o.textContent=s.alias;return o}));if(savedCards.some(s=>s.student===old))$('cards').value=old}
