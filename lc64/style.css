@@ -13,3 +13,41 @@
 
 /* Hidden controls, including fixture account selection, must stay hidden. */
 [hidden]{display:none!important}
+
+/* LC67 P0 usability: one intentional panel at a time. No change to data or authorization. */
+:root{--blue:#245b87;--paper:#f3f6fa;--ink:#213345;--line:#d9e3ec;--muted:#4d6477}
+.workspace{max-width:840px;margin:0 auto;padding:20px 20px 64px}
+.page-intro{background:transparent;border:0;margin:0 0 16px}.page-intro h1{font-size:clamp(1.65rem,5vw,2.35rem);margin:5px 0}.page-intro p{font-size:.88rem;color:var(--muted);margin:6px 0}
+.eyebrow{font-size:.76rem;letter-spacing:.09em;color:var(--muted);font-weight:750;margin:0 0 6px}
+.status-dock{position:sticky;top:0;z-index:20;background:#fff;border:1px solid var(--line);border-left:5px solid #63849d;border-radius:12px;padding:10px 12px;margin:0 0 14px;box-shadow:0 5px 22px #18385714;overflow-wrap:anywhere}
+.status-line{display:flex;align-items:flex-start;gap:8px}.status-line p{font-size:.92rem;margin:1px 0;min-width:0}.state-label{flex:none;font-size:.77rem;font-weight:bold;border-radius:6px;padding:4px 6px;background:#e6eef5;color:#2e526f;white-space:nowrap}
+.status-dock[data-state="busy"]{border-left-color:#226cac}.status-dock[data-state="success"]{border-left-color:#168269}.status-dock[data-state="success"] .state-label{background:#e1f4ea;color:#116148}
+.status-dock[data-state="unknown"],.status-dock[data-state="waiting"]{border-left-color:#aa771e}.status-dock[data-state="unknown"] .state-label,.status-dock[data-state="waiting"] .state-label{color:#754d08;background:#fff1ce}
+.status-dock[data-state="error"]{border-left-color:#a83b31}.status-dock[data-state="error"] .state-label{background:#fce7e4;color:#a02f24}
+.status-dock #error{color:#8e3322;font-size:.88rem;margin:5px 0 0}.status-dock #error:empty{display:none}
+.active-student{margin:0 0 6px;font-size:.93rem;font-weight:800;color:var(--blue)}
+#nextBlock{border-top:1px solid var(--line);margin-top:7px;padding-top:7px;display:flex;gap:6px 10px;align-items:center;justify-content:space-between}#nextHint{font-size:.88rem;font-weight:650;margin:0;min-width:0}
+button.next-link{flex:none;background:#e7eff7;color:var(--blue);font-size:.8rem;padding:8px;min-height:40px;margin:0}
+.student-bar{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:12px}.student-bar label{margin:0}.student-bar button{margin:0}
+.stage-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;position:relative}
+.stage-nav button{min-width:0;background:#fff;color:#36536d;border:1px solid var(--line);padding:10px 4px;font-size:.9rem;margin:0;min-height:48px}.stage-nav button[aria-pressed="true"]{color:#fff;background:var(--blue);border-color:var(--blue)}
+.stage-nav button[aria-disabled="true"]{cursor:wait;opacity:.6}
+[data-stage]{margin-top:12px}.subcard{padding:16px;border:1px solid var(--line);border-radius:12px;margin:16px 0;background:#f9fbfd}.subcard h3{margin:0;font-size:1.04rem}
+.form-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}.notice{padding:10px 12px;background:#eaf2f9;border-radius:8px;font-size:.92rem;overflow-wrap:anywhere}.notice:empty{display:none}
+pre,#recoveryCode,#pairCode,#studentConfirm,#agentConfirm{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-width:100%;font:inherit}
+.code-output:not(:empty){display:block;background:#e6eff7;padding:12px;margin:8px 0;border-radius:8px;font-weight:750;font-size:1.1rem;letter-spacing:.05em}
+.checkline{display:flex;align-items:center;gap:8px}.checkline input[type=checkbox]{width:20px;min-height:20px;height:20px;flex:none}
+button[data-operation][aria-disabled="true"]{opacity:.65;cursor:wait}button[data-operation][aria-busy="true"]{background:#4c687f;color:white;opacity:1;cursor:wait}
+button[data-operation][data-result="unknown"]{border:2px solid #a67520;color:#62450e;background:#fff0cd}
+button.secondary{font-weight:650}.compact{font-size:.87rem}
+#rawSummary:not([hidden]){padding:12px;border-radius:10px;background:#eaf2f9;white-space:pre-wrap;overflow-wrap:anywhere}
+#raw{padding:10px;background:#fff;border-radius:6px;max-height:18rem;overflow:auto}
+#history{max-height:20rem;overflow:auto}
+#studentHome{margin:12px 0}#practice .question{font-weight:700;color:#203e5a;font-size:1.14rem}
+.account-options{border:1px solid var(--line)}.account-options a{display:block;margin:8px 0}
+@media(max-width:600px){
+ .workspace{padding:10px 12px 48px}.status-dock{padding:8px 10px}.student-bar{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}.student-bar label{grid-column:1/-1}.student-bar button{padding:8px;font-size:.82rem}.stage-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.form-grid{grid-template-columns:1fr;gap:0}.subcard{padding:12px}section[data-stage]>button,.subcard>button,#studentHome>button,#practice>button,#setup>button,#restore>button,#login>button{display:block;width:100%;text-align:center}.stage-nav button{font-size:.87rem}.status-dock #error{font-size:.82rem}
+}
+@media(max-height:480px){.status-dock{position:static}}
+@media(min-width:601px){[data-stage] button:not(.compact),.subcard button{margin-right:8px}}
+@media(max-width:600px){.status-dock{scroll-margin-top:10px}button.next-link{min-height:44px}}
